@@ -16,13 +16,13 @@ main! = |_args| {
 }
 
 part1 = |numbers| {
-	most_popular = counts(numbers).to_list().sort_by_reversed(snd).map(fst)
-	product(most_popular.take_first(3))
+	by_popularity = counts(numbers).to_list().sort_by(snd).map(fst)
+	product(by_popularity.take_last(3))
 }
 
 part2 = |numbers| {
-	least_popular = counts(numbers).to_list().sort_by(snd).map(fst)
-	product(least_popular.take_first(3))
+	by_popularity = counts(numbers).to_list().sort_by(snd).map(fst)
+	product(by_popularity.take_first(3))
 }
 
 counts = |items| {
