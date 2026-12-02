@@ -15,6 +15,8 @@ main! = |_args| {
 	Ok({})
 }
 
+print! = |x| Stdout.line!(x.to_str()) ?? {}
+
 part1 = |lines| {
 	"TODO"
 }
@@ -23,4 +25,8 @@ part2 = |lines| {
 	"TODO"
 }
 
-print! = |x| Stdout.line!(x.to_str()) ?? {}
+tap : a -> a
+tap = |a| {
+	dbg a
+	a
+}
