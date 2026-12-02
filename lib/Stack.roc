@@ -20,8 +20,8 @@ Stack(a) := [Nil, Node(a, Stack(a))].{
 
 	pop : Stack(a) -> Try((Stack(a), a), [EmptyList])
 	pop = |s| match s {
-		Node(h, t) => Ok((t, h))
 		Nil => Err(EmptyList)
+		Node(h, t) => Ok((t, h))
 	}
 
 	is_empty : Stack(a) -> Bool
@@ -38,6 +38,15 @@ Stack(a) := [Nil, Node(a, Stack(a))].{
 			Node(h, t) => reverse_onto(t, Node(h, acc))
 		}
 		reverse_onto(s, Nil)
+	}
+
+	to_iter : Stack(a) -> Iter(a)
+	to_iter = |s| {
+		next = |s1| match s1 {
+			Nil => Err(NoMore)
+			Node(h, t) => Ok((h, t))
+		}
+		Iter.custom(s, Err(Unknown), next)
 	}
 }
 
@@ -57,3 +66,7 @@ expect Stack.create_empty().push(1).push(2).push(3).pop()?.1 == 3
 expect Stack.create_empty().push(42).reverse().length() == 1
 expect Stack.create_empty().push(42).reverse().pop()?.1 == 42
 expect Stack.create_empty().push(1).push(2).push(3).reverse().pop()?.1 == 1
+
+expect Stack.create_empty().to_iter().collect() == []
+expect Stack.create_empty().push(1).to_iter().collect() == [1]
+expect [1,2,3,4].fold(Stack.create_empty(), Stack.push).to_iter().collect() == [4,3,2,1]
