@@ -15,6 +15,7 @@ loc.png:
 		--dataid \
 		--exit \
 		--ymin 0 \
+		--xmin 0 \
 		--autolegend \
 		--set 'key outside' \
 		--unset grid \
