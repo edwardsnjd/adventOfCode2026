@@ -20,24 +20,20 @@ part1 = |lines| find_tree_squares(lines, |_side| 0..=0)
 part2 = |lines| find_tree_squares(lines, |side| 0..=(side - 1 - 1))
 
 find_tree_squares = |lines, rotations| {
-	grid : Grid(Bool)
-	grid = Grid.(lines.map(|l| l.to_utf8().map(|c| c == '#')))
+	var $count = 0.U32
 
+	grid = Grid.(lines.map(|l| l.to_utf8().map(|c| c == '#')))
 	(w, h) = grid.dim()
 
-	$count : U32
-	var $count = 0
-
-	for side in 2..=w {
-		for y in 0..<(h - side + 1) {
-			for x in 0..<(w - side + 1) {
-				for shift in rotations(side) {
-					# Oof! 4 nested loops...
+	for s in 2..=w { # square has side 2+
+		for y in 0..<(h - s + 1) { # skip if square OOB
+			for x in 0..<(w - s + 1) { # skip if square OOB
+				for d in rotations(s) { # Oof! 4 loops...
 					corners = [
-						(x + shift, y),
-						(x + side - 1, y + shift),
-						(x, y + side - 1 - shift),
-						(x + side - 1 - shift, y + side - 1),
+						(x + d, y),
+						(x + s - 1, y + d),
+						(x, y + s - 1 - d),
+						(x + s - 1 - d, y + s - 1),
 					]
 					trees = corners.keep_if(|c| grid.get(c) ?? False)
 					if trees.len() == 4 {
@@ -52,12 +48,9 @@ find_tree_squares = |lines, rotations| {
 }
 
 Grid(a) := List(List(a)).{
-	unwrap : Grid(a) -> List(List(a))
-	unwrap = |Grid.(rows)| rows
-
 	get : Grid(a), (U64, U64) -> Try(a, [OutOfBounds])
-	get = |g, (x, y)| g.unwrap().get(y)?.get(x)
+	get = |Grid.(rows), (x, y)| rows.get(y)?.get(x)
 
 	dim : Grid(a) -> (U64, U64)
-	dim = |g| ((g.unwrap().first() ?? []).len(), g.unwrap().len())
+	dim = |Grid.(rows)| ((rows.first() ?? []).len(), rows.len())
 }
