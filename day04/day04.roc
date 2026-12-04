@@ -25,8 +25,7 @@ solve = |line| {
 	codes = line.to_utf8()
 	for n in 1..=(codes.len()) {
 		by_pos = codes.chunks_of(n) |> transpose('?')
-		uniq_by_pos = by_pos.map(|x| Set.from_list(x))
-		no_conflicts = uniq_by_pos.all(|x| x.remove('?').len() < 2)
+		no_conflicts = by_pos.all(|x| Set.from_list(x).remove('?').len() < 2)
 		if (no_conflicts) return n
 	}
 	0 # Something went wrong!
