@@ -24,17 +24,19 @@ part2 = |lines| lines.fold("", Str.concat) |> solve
 solve = |line| {
 	codes = line.to_utf8()
 	for n in 1..=(codes.len()) {
-		by_pos = codes.chunks_of(n) |> transpose('?')
-		no_conflicts = by_pos.all(|x| Set.from_list(x).remove('?').len() < 2)
+		by_pos = strides_of(codes, n, '?')
+		no_conflicts = by_pos.all(|x| Set.from_iter(x).remove('?').len() < 2)
 		if (no_conflicts) return n
 	}
 	0 # Something went wrong!
 }
 
-## [a,b] [c,d] [e] -> [a,c,e] [b,d,{default}]
-transpose : List(List(a)), a -> List(List(a))
-transpose = |chunks, default| {
-	vals_at_col = |col| chunks.map(|c| c.get(col) ?? default)
-	cols = (chunks.first() ?? []).len()
-	List.from_iter((0..<cols).iter()).map(vals_at_col)
+## [a,b,c,d,e], 3 -> [a,c,e] [b,d,{filler}]
+strides_of = |xs, n, filler| {
+	steps = xs.len().div_ceil_by(n)
+	List.from_iter((0..<n).iter()).map(
+		|i| (0..<steps).iter()
+			.map(|d| i + (d * n))
+			.map(|ind| xs.get(ind) ?? filler),
+	)
 }
