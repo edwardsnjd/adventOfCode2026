@@ -6,42 +6,51 @@ import pf.Stdin
 
 main! = |_args| {
 	lines = Stdin.lines().map(|l| l ?? "").collect!()
-	lines.for_each!(|l| dbg l |> part1)
+	lines.for_each!(|l| dbg part1(l))
+	lines.for_each!(|l| dbg part2(l))
 	Ok({})
 }
 
 part1 : Str -> U64
 part1 = |line| {
-	dbg line
+	find_val = |bs| bs.fold(0, step)
+
 	buttons = line.split_on(" ").keep_oks(parse_button)
-	dbg buttons
-	cs = List.from_iter((0..=3).iter()).map(|n|combinations(buttons, n)).join()
-	vals = cs.map(|bs| bs.fold(0, step))
-	Set.from_list(vals).to_list().sum()
+
+	cs = as_list(0..=3)
+		.map(|n| combinations(buttons, n, Mystery).collect())
+		.join()
+	vals = cs.map(find_val) |> Set.from_list
+
+	vals.to_list().sum()
 }
 
-combinations : List(a), U64 -> List(List(a))
-combinations = |xs, k| go([[]], xs, k)
+part2 : Str -> U64
+part2 = |line| {
+	buttons = line.split_on(" ").keep_oks(parse_button)
 
-go : List(List(a)), List(a), U64 -> List(List(a))
-go = |acc, xs, k| {
-    match k {
-        0 => acc
-        _ => {
-            next = xs.fold(
-                [],
-                |out, x| out.concat(acc.map(|rest| [x].concat(rest))),
-            )
-            go(next, xs, k - 1)
-        }
-    }
+	var $unvisited = Set.single(0)
+	var $reached = Set.single(0)
+
+	while (!$unvisited.is_empty()) {
+		reached = $unvisited.fold(
+			Set.empty(),
+			|acc, val| {
+				buttons.fold(acc, |acc1, b| acc1.insert(step(val, b)))
+			},
+		)
+		$unvisited = reached.difference($reached)
+		$reached = $reached.union(reached)
+	}
+
+	$reached.to_list().sum()
 }
 
-Button : [Bksp, Change(U8, U8), Digit(U64), Div(U64), Mult(U64), Oct]
+Button : [Bksp, Change(U8, U8), Digit(U64), Div(U64), Mult(U64), Oct, Mystery]
 
 step : U64, Button -> U64
 step = |s, b| {
-	match b {
+	r = match b {
 		Digit(n) => s * 10 + n
 		Mult(n) => s * n
 		Div(n) => s / n
@@ -56,11 +65,9 @@ step = |s, b| {
 			str = Str.from_utf8(corrected) ?? "0"
 			U64.from_str(str) ?? 0
 		}
+		_ => s
 	}
-	# |> (|n| {
-	# 	dbg (s, b, n)
-	# 	n
-	# })
+	if (r <= 9999) r else s
 }
 
 to_octal = |n| {
@@ -82,3 +89,38 @@ parse_button = |b| {
 		_ => Err(InvalidButton)
 	}
 }
+
+# Utils
+
+odometer : List(U64) -> Iter(List(U64))
+odometer = |sizes| {
+	# Increment with carry. Dial i runs 0..<maxes[i]. The last dial moves fastest.
+	advance : List(U64), List(U64) -> Try(List(U64), [Overflow, OutOfBounds])
+	advance = |dials, maxes| match (dials, maxes) {
+		([.. as ds, d], [.. as mxs, mx]) =>
+			if (d < mx - 1) dials.set(dials.len() - 1, d + 1)
+			else advance(ds, mxs).map_ok(|rest| rest.append(0))
+		_ => Err(Overflow)
+	}
+
+	Iter.custom(
+		Ok(List.repeat(0, sizes.len())),
+		Err(Unknown),
+		|state| match state {
+			Ok([]) => Err(NoMore)
+			Ok(dials) => Ok((dials, advance(dials, sizes)))
+			Err(_) => Err(NoMore)
+		},
+	)
+}
+
+expect odometer([]).collect() == []
+expect odometer([2]).collect() == [[0], [1]]
+expect odometer([2, 3]).collect() == [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]]
+
+as_list = |n| List.from_iter(n.iter())
+
+combinations : List(a), U64, a -> Iter(List(a))
+combinations = |xs, n, x|
+	odometer(List.repeat(xs.len(), n))
+		.map(|idxs| idxs.map(|i| xs.get(i) ?? x))
