@@ -25,6 +25,18 @@ part1 = |lines| {
 	cost($grid)
 }
 
+Coord : (U64, U64)
+
+Direction : [Up, Dn, Lt, Rt]
+
+DirectionPair : (Direction, Try(Coord, [Unknown, Overflow]))
+
+Grid : List(List(Cell))
+
+Cell : [BL, BR, Empty, Hr, Ob, TL, TR, Vr]
+
+LinkStatus : [L, O, X]
+
 cost = |grid| {
 	dims = measure(grid)
 	all_coords(dims).fold(
@@ -47,31 +59,31 @@ base_cost = |v| match v {
 	_ => 0
 }
 
-resolve = |g, (x, y) as c| {
-	foo = |mc, i| match mc {
-		Ok(c1) => match at_coord(g, c1) {
-			Ok(cell) => match cell {
-				Empty => O
-				v => match v {
-					Vr | TL | TR if i == 0 => L
-					Hr | TR | BR if i == 1 => L
-					Vr | BL | BR if i == 2 => L
-					Hr | TL | BL if i == 3 => L
-					_ => X
-				}
-			}
+link_status : Grid, DirectionPair -> LinkStatus
+link_status = |g, (d, mc)| match mc {
+	Ok(c) => match at_coord(g, c) {
+		Ok(cell) => match cell {
+			Empty => O
+			Vr | TL | TR if d == Up => L
+			Hr | TR | BR if d == Rt => L
+			Vr | BL | BR if d == Dn => L
+			Hr | TL | BL if d == Lt => L
 			_ => X
 		}
-		_ => X
+		Err(_) => X
 	}
+	Err(_) => X
+}
 
-	# U, R, D, L
+resolve : Grid, Coord -> Grid
+resolve = |g, (x, y) as c| {
+	around : List(LinkStatus)
 	around = [
-		if (y > 0) Ok((x, y - 1)) else Err(Unknown),
-		Ok((x + 1, y)),
-		Ok((x, y + 1)),
-		if (x > 0) Ok((x - 1, y)) else Err(Unknown),
-	].map_with_index(foo)
+		(Up, y.minus_try(1).map_ok(|y1| (x, y1))),
+		(Rt, x.plus_try(1).map_ok(|x1| (x1, y))),
+		(Dn, y.plus_try(1).map_ok(|y1| (x, y1))),
+		(Lt, x.minus_try(1).map_ok(|x1| (x1, y))),
+	].map(|(d, mc)| link_status(g, (d, mc)))
 
 	match at_coord(g, c) {
 		Ok(Empty) => match around {
@@ -95,10 +107,13 @@ resolve = |g, (x, y) as c| {
 	}
 }
 
+parse_lines : List(Str) -> Grid
 parse_lines = |lines| lines.map(parse_line)
 
+parse_line : Str -> List(Cell)
 parse_line = |line| line.to_utf8().keep_oks(parse_char)
 
+parse_char : U8 -> Try(Cell, _)
 parse_char = |char| match char {
 	'#' => Ok(Ob)
 	'.' => Ok(Empty)
